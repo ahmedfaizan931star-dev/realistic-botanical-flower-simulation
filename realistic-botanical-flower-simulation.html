@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Botanical Flora - Real-Look Procedural Flower</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#0c0f12',
+            surface: '#15191e',
+            raised: '#1f242d',
+            border: '#2a313d',
+            muted: '#8b949e',
+            accent: '#d4af37',
+            accentHover: '#e5c158',
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'serif'],
+            sans: ['"Geist"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0c0f12;
+      color: #f0f6fc;
+      font-family: 'Geist', sans-serif;
+      overflow-x: hidden;
+    }
+    input[type="range"] {
+      accent-color: #d4af37;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-canvas text-f0f6fc selection:bg-accent selection:text-black">
+
+  <!-- Header -->
+  <header class="border-b border-border bg-surface/80 backdrop-blur-md sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-accent/20 to-accent/80 border border-accent/40 flex items-center justify-center text-accent font-serif text-lg">✿</div>
+      <div>
+        <h1 class="font-serif text-xl tracking-wide text-white">Botanical Flora Simulator</h1>
+        <p class="text-xs text-muted">Real-look procedural organic geometry & wind physics</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-raised border border-border text-muted">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        Interactive HTML5 Canvas
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Layout -->
+  <main class="flex-1 flex flex-col lg:flex-row">
+    
+    <!-- Canvas Viewport -->
+    <section class="flex-1 relative flex items-center justify-center p-4 lg:p-8 min-h-[500px]">
+      <div class="absolute inset-4 rounded-2xl border border-border/60 bg-surface/30 overflow-hidden shadow-2xl flex items-center justify-center">
+        <div class="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(212,175,55,0.08),rgba(255,255,255,0))]"></div>
+        <canvas id="flowerCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+        
+        <!-- On-screen helper badge -->
+        <div class="absolute bottom-6 left-6 px-3 py-1.5 rounded-lg bg-surface/90 border border-border backdrop-blur text-xs text-muted flex items-center gap-2 shadow-lg">
+          <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122"></path></svg>
+          Drag or move mouse to interact with breeze & petals
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls Panel -->
+    <aside class="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-border bg-surface/90 p-6 flex flex-col gap-6 overflow-y-auto">
+      <div>
+        <h2 class="font-serif text-2xl text-white mb-1">Flower Parameters</h2>
+        <p class="text-xs text-muted">Customize botanical geometry in real time.</p>
+      </div>
+
+      <div class="flex flex-col gap-5">
+        <!-- Flower Type Preset -->
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-medium uppercase tracking-wider text-muted">Species Preset</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setPreset('rose')" id="btn-rose" class="px-3 py-2 text-xs rounded-lg border border-accent bg-accent/10 text-accent font-medium transition hover:bg-accent/20">Crimson Rose</button>
+            <button onclick="setPreset('peony')" id="btn-peony" class="px-3 py-2 text-xs rounded-lg border border-border bg-raised text-muted font-medium transition hover:text-white">Velvet Peony</button>
+            <button onclick="setPreset('sunflower')" id="btn-sunflower" class="px-3 py-2 text-xs rounded-lg border border-border bg-raised text-muted font-medium transition hover:text-white">Golden Sun</button>
+          </div>
+        </div>
+
+        <!-- Petal Layers -->
+        <div class="flex flex-col gap-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-muted">Petal Count / Layers</span>
+            <span id="val-layers" class="text-accent font-mono font-medium">5 layers</span>
+          </div>
+          <input type="range" id="range-layers" min="3" max="9" step="1" value="5" class="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer">
+        </div>
+
+        <!-- Bloom Openness -->
+        <div class="flex flex-col gap-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-muted">Bloom Openness</span>
+            <span id="val-bloom" class="text-accent font-mono font-medium">85%</span>
+          </div>
+          <input type="range" id="range-bloom" min="20" max="100" step="1" value="85" class="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer">
+        </div>
+
+        <!-- Stem Curvature -->
+        <div class="flex flex-col gap-2">
+          <div class="flex justify-between text-xs">
+            <span class="text-muted">Stem Sway Amplitude</span>
+            <span id="val-sway" class="text-accent font-mono font-medium">Medium</span>
+          </div>
+          <input type="range" id="range-sway" min="0" max="2" step="0.1" value="1.0" class="w-full h-1.5 bg-border rounded-lg appearance-none cursor-pointer">
+        </div>
+
+        <!-- Color Tone Picker -->
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-medium uppercase tracking-wider text-muted">Petal Hue</label>
+          <div class="flex items-center gap-3">
+            <input type="color" id="picker-color" value="#e63946" class="w-10 h-10 rounded-lg bg-raised border border-border cursor-pointer p-0.5">
+            <span id="text-color" class="text-xs font-mono text-muted">#E63946 (Crimson)</span>
+          </div>
+        </div>
+
+        <hr class="border-border">
+
+        <!-- Action Buttons -->
+        <div class="flex flex-col gap-2">
+          <button onclick="triggerDewDrop()" class="w-full py-2.5 px-4 rounded-xl bg-raised border border-border text-white text-xs font-medium hover:border-accent/50 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+            Add Dew Droplets
+          </button>
+          <button onclick="resetScene()" class="w-full py-2.5 px-4 rounded-xl bg-accent text-black text-xs font-semibold hover:bg-accentHover transition shadow-lg shadow-accent/10">
+            Regenerate Specimen
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('flowerCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width, height;
+    let time = 0;
+    let mouseX = 0, mouseY = 0;
+    let targetMouseX = 0, targetMouseY = 0;
+
+    // Configuration state
+    let config = {
+      preset: 'rose',
+      layers: 5,
+      bloom: 0.85,
+      sway: 1.0,
+      color: '#e63946',
+      secondaryColor: '#9b1d20'
+    };
+
+    let dewDrops = [];
+
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      width = canvas.width = rect.width * window.devicePixelRatio;
+      height = canvas.height = rect.height * window.devicePixelRatio;
+      ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Mouse tracking for interactive wind
+    window.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      targetMouseX = (e.clientX - rect.left) - rect.width / 2;
+      targetMouseY = (e.clientY - rect.top) - rect.height / 2;
+    });
+
+    // UI Bindings
+    const rangeLayers = document.getElementById('range-layers');
+    const valLayers = document.getElementById('val-layers');
+    rangeLayers.addEventListener('input', (e) => {
+      config.layers = parseInt(e.target.value);
+      valLayers.textContent = config.layers + ' layers';
+    });
+
+    const rangeBloom = document.getElementById('range-bloom');
+    const valBloom = document.getElementById('val-bloom');
+    rangeBloom.addEventListener('input', (e) => {
+      config.bloom = parseInt(e.target.value) / 100;
+      valBloom.textContent = e.target.value + '%';
+    });
+
+    const rangeSway = document.getElementById('range-sway');
+    const valSway = document.getElementById('val-sway');
+    rangeSway.addEventListener('input', (e) => {
+      config.sway = parseFloat(e.target.value);
+      valSway.textContent = config.sway == 0 ? 'Static' : config.sway < 1 ? 'Gentle' : 'Breezy';
+    });
+
+    const pickerColor = document.getElementById('picker-color');
+    const textColor = document.getElementById('text-color');
+    pickerColor.addEventListener('input', (e) => {
+      config.color = e.target.value;
+      config.secondaryColor = shadeColor(e.target.value, -30);
+      textColor.textContent = e.target.value.toUpperCase() + ' (Custom)';
+    });
+
+    function setPreset(type) {
+      config.preset = type;
+      ['rose', 'peony', 'sunflower'].forEach(p => {
+        const btn = document.getElementById(`btn-${p}`);
+        if (p === type) {
+          btn.className = 'px-3 py-2 text-xs rounded-lg border border-accent bg-accent/10 text-accent font-medium transition hover:bg-accent/20';
+        } else {
+          btn.className = 'px-3 py-2 text-xs rounded-lg border border-border bg-raised text-muted font-medium transition hover:text-white';
+        }
+      });
+
+      if (type === 'rose') {
+        config.color = '#e63946';
+        config.secondaryColor = '#9b1d20';
+        config.layers = 6;
+        config.bloom = 0.8;
+      } else if (type === 'peony') {
+        config.color = '#f72585';
+        config.secondaryColor = '#7209b7';
+        config.layers = 8;
+        config.bloom = 0.95;
+      } else if (type === 'sunflower') {
+        config.color = '#ffb703';
+        config.secondaryColor = '#fb8500';
+        config.layers = 5;
+        config.bloom = 0.9;
+      }
+      pickerColor.value = config.color;
+      textColor.textContent = config.color.toUpperCase() + ` (${type.charAt(0).toUpperCase() + type.slice(1)})`;
+      rangeLayers.value = config.layers;
+      valLayers.textContent = config.layers + ' layers';
+      rangeBloom.value = Math.round(config.bloom * 100);
+      valBloom.textContent = Math.round(config.bloom * 100) + '%';
+    }
+
+    function shadeColor(color, percent) {
+      let R = parseInt(color.substring(1,3),16);
+      let G = parseInt(color.substring(3,5),16);
+      let B = parseInt(color.substring(5,7),16);
+      R = parseInt(R * (100 + percent) / 100);
+      G = parseInt(G * (100 + percent) / 100);
+      B = parseInt(B * (100 + percent) / 100);
+      R = (R<255)?R:255; G = (G<255)?G:255; B = (B<255)?B:255;
+      let RR = ((R.toString(16)).length==1)?="0"+R.toString(16):R.toString(16);
+      let GG = ((G.toString(16)).length==1)?="0"+G.toString(16):G.toString(16);
+      let BB = ((B.toString(16)).length==1)?="0"+B.toString(16):B.toString(16);
+      return "#"+RR+GG+BB;
+    }
+
+    function triggerDewDrop() {
+      const rx = (width / (2 * window.devicePixelRatio)) + (Math.random() * 120 - 60);
+      const ry = (height / (2 * window.devicePixelRatio)) - 40 + (Math.random() * 80 - 40);
+      dewDrops.push({ x: rx, y: ry, radius: Math.random() * 3 + 2, alpha: 0.8 });
+    }
+
+    function resetScene() {
+      dewDrops = [];
+      for(let i=0; i<4; i++) triggerDewDrop();
+    }
+    resetScene();
+
+    // Drawing functions
+    function drawStem(cx, cy, flowerHeadX, flowerHeadY) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + 260);
+      
+      // Bezier curve for organic stem
+      let cp1x = cx - 30 + Math.sin(time * 0.8) * 20 * config.sway;
+      let cp1y = cy + 100;
+      let cp2x = flowerHeadX + Math.sin(time * 1.2) * 15 * config.sway;
+      let cp2y = cy + 50;
+      
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, flowerHeadX, flowerHeadY);
+      
+      let grad = ctx.createLinearGradient(cx, cy + 260, flowerHeadX, flowerHeadY);
+      grad.addColorStop(0, '#132a13');
+      grad.addColorStop(0.5, '#2d6a4f');
+      grad.addColorStop(1, '#52b788');
+      
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Draw leaves attached to stem
+      drawLeaf(cx - 15, cy + 140, -1, flowerHeadX, flowerHeadY);
+      drawLeaf(cx + 15, cy + 190, 1, flowerHeadX, flowerHeadY);
+    }
+
+    function drawLeaf(x, y, dir, headX, headY) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(dir * (0.6 + Math.sin(time * 0.9) * 0.1 * config.sway));
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(dir * 60, -40, dir * 90, -10);
+      ctx.quadraticCurveTo(dir * 40, 20, 0, 0);
+
+      let grad = ctx.createLinearGradient(0, 0, dir * 90, -40);
+      grad.addColorStop(0, '#1b4332');
+      grad.addColorStop(1, '#40916c');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Leaf veins
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(dir * 50, -20, dir * 85, -8);
+      ctx.strokeStyle = '#74c69d';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawPetal(angle, scale, depth, color1, color2) {
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.scale(scale, scale * config.bloom);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      // Organic petal curve with bezier
+      ctx.bezierCurveTo(-35, -50, -25, -130, 0, -160);
+      ctx.bezierCurveTo(25, -130, 35, -50, 0, 0);
+
+      let grad = ctx.createRadialGradient(0, -80, 10, 0, -100, 100);
+      grad.addColorStop(0, color1);
+      grad.addColorStop(0.7, color2);
+      grad.addColorStop(1, shadeColor(color2, -25));
+
+      ctx.fillStyle = grad;
+      ctx.shadowColor = 'rgba(0,0,0,0.4)';
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0; // reset
+
+      // Subtle petal highlight / texture line
+      ctx.beginPath();
+      ctx.moveTo(0, -20);
+      ctx.quadraticCurveTo(0, -90, 0, -145);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function render() {
+      time += 0.02;
+      mouseX += (targetMouseX - mouseX) * 0.05;
+      mouseY += (targetMouseY - mouseY) * 0.05;
+
+      const displayW = width / window.devicePixelRatio;
+      const displayH = height / window.devicePixelRatio;
+      
+      ctx.clearRect(0, 0, displayW, displayH);
+
+      const cx = displayW / 2;
+      const cy = displayH / 2 - 20;
+
+      // Wind sway offset for flower head
+      const headX = cx + Math.sin(time) * 12 * config.sway + mouseX * 0.05;
+      const headY = cy - 80 + Math.cos(time * 0.7) * 8 * config.sway + mouseY * 0.05;
+
+      // 1. Draw Stem
+      drawStem(cx, cy, headX, headY);
+
+      // 2. Draw Flower Head (multiple layers of petals)
+      ctx.save();
+      ctx.translate(headX, headY);
+      
+      // Slight tilt based on wind
+      ctx.rotate(Math.sin(time * 0.8) * 0.05 * config.sway);
+
+      const totalLayers = config.layers;
+      for (let l = totalLayers; l >= 1; l--) {
+        const layerScale = (l / totalLayers) * 0.9 + 0.2;
+        const petalCount = 8 + l * 2;
+        const angleStep = (Math.PI * 2) / petalCount;
+        const angleOffset = l * 0.35 + time * 0.03;
+
+        let c1 = config.color;
+        let c2 = config.secondaryColor;
+        if (l % 2 === 1) {
+          c1 = shadeColor(config.color, 15);
+          c2 = shadeColor(config.secondaryColor, 10);
+        }
+
+        for (let i = 0; i < petalCount; i++) {
+          const angle = i * angleStep + angleOffset;
+          drawPetal(angle, layerScale, l, c1, c2);
+        }
+      }
+
+      // 3. Center Receptacle / Pistil / Core
+      ctx.beginPath();
+      ctx.arc(0, 0, 32, 0, Math.PI * 2);
+      let centerGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, 32);
+      centerGrad.addColorStop(0, config.preset === 'sunflower' ? '#3a2b12' : '#ffb703');
+      centerGrad.addColorStop(0.7, config.preset === 'sunflower' ? '#21180a' : '#fb8500');
+      centerGrad.addColorStop(1, '#0d0f12');
+      ctx.fillStyle = centerGrad;
+      ctx.shadowColor = 'rgba(0,0,0,0.6)';
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Detailed pistil pollen dots for realism
+      if (config.preset === 'sunflower') {
+        ctx.fillStyle = '#ffb703';
+        for (let i = 0; i < 45; i++) {
+          let angle = i * 2.4;
+          let r = Math.sqrt(i) * 4;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * r, Math.sin(angle) * r, 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = '#ffe169';
+        for (let i = 0; i < 20; i++) {
+          let angle = i * 1.6;
+          let r = i * 1.2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(angle) * r, Math.sin(angle) * r, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      // 4. Draw Dew Drops on Stem / Leaves
+      dewDrops.forEach(drop => {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(drop.x + Math.sin(time) * 3 * config.sway, drop.y, drop.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+        ctx.shadowBlur = 8;
+        ctx.fill();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(drop.x + Math.sin(time) * 3 * config.sway - 0.8, drop.y - 0.8, drop.radius * 0.4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      });
+
+      requestAnimationFrame(render);
+    }
+
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
